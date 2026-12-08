@@ -4,12 +4,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Building2, MapPin, DollarSign, Calendar, Briefcase } from "lucide-react";
 import { H1BCase } from "@/types/h1b";
+import { useTranslation } from "@/contexts/TranslationContext";
 
 interface SearchResultsProps {
   data: H1BCase[];
 }
 
 const SearchResults = ({ data }: SearchResultsProps) => {
+  const { t } = useTranslation();
   const formatSalary = (salary?: number) => {
     if (!salary) return "N/A";
     return new Intl.NumberFormat('en-US', {
@@ -40,8 +42,8 @@ const SearchResults = ({ data }: SearchResultsProps) => {
     return (
       <Card className="text-center p-8">
         <CardContent>
-          <h3 className="text-xl font-semibold text-gray-700 mb-2">No results found</h3>
-          <p className="text-gray-500">Try adjusting your search criteria or filters.</p>
+          <h3 className="text-xl font-semibold text-gray-700 mb-2">{t.search.noResultsTitle}</h3>
+          <p className="text-gray-600">{t.search.noResultsHint}</p>
         </CardContent>
       </Card>
     );
@@ -53,8 +55,8 @@ const SearchResults = ({ data }: SearchResultsProps) => {
         {data.map((item) => (
           <Card key={item.CASE_NUMBER} className="hover:shadow-lg transition-shadow duration-200">
             <CardContent className="p-6">
-              <div className="flex justify-between items-start mb-4">
-                <div className="flex-1">
+              <div className="flex flex-wrap justify-between items-start gap-2 mb-4">
+                <div className="flex-1 min-w-0 break-words">
                   <h3 className="text-xl font-semibold text-blue-800 mb-2">
                     {item.JOB_TITLE || 'N/A'}
                   </h3>
@@ -69,7 +71,7 @@ const SearchResults = ({ data }: SearchResultsProps) => {
                     </div>
                   )}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {item.FULL_TIME_POSITION && (
                     <Badge variant={item.FULL_TIME_POSITION === 'Y' ? "default" : "secondary"}>
                       {item.FULL_TIME_POSITION === 'Y' ? "Full-time" : "Part-time"}

@@ -1,8 +1,11 @@
-
+import { useId } from "react";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PaginationInfo } from "@/types/h1b";
+import { useTranslation } from "@/contexts/TranslationContext";
+import { formatMessage } from "@/lib/h1bFilters";
 
 interface PaginationControlsProps {
   pagination: PaginationInfo;
@@ -11,42 +14,49 @@ interface PaginationControlsProps {
 }
 
 const PaginationControls = ({ pagination, onPageChange, onPageSizeChange }: PaginationControlsProps) => {
+  const { t } = useTranslation();
+  const p = t.search.pagination;
+  const pageSizeId = useId();
   const { currentPage, pageSize, totalCount, totalPages } = pagination;
 
-  const startItem = (currentPage - 1) * pageSize + 1;
+  const startItem = totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const endItem = Math.min(currentPage * pageSize, totalCount);
 
   return (
-    <div className="flex items-center justify-between mt-6 p-4 bg-white rounded-lg shadow-sm">
-      <div className="flex items-center gap-4">
+    <div className="mt-6 flex flex-col gap-4 rounded-lg bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span className="text-sm text-gray-700">
-          Showing {startItem}-{endItem} of {totalCount} items
+          {formatMessage(p.showing, {
+            start: startItem.toLocaleString(),
+            end: endItem.toLocaleString(),
+            total: totalCount.toLocaleString(),
+          })}
         </span>
         <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-700">Items per page:</span>
+          <Label htmlFor={pageSizeId} className="text-sm font-normal text-gray-700">{p.perPage}</Label>
           <Select value={pageSize.toString()} onValueChange={(value) => onPageSizeChange(parseInt(value))}>
-            <SelectTrigger className="w-20">
+            <SelectTrigger id={pageSizeId} className="h-11 w-24 border-gray-300 text-gray-900 focus:ring-purple-600">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="10">10</SelectItem>
-              <SelectItem value="20">20</SelectItem>
-              <SelectItem value="50">50</SelectItem>
-              <SelectItem value="100">100</SelectItem>
+              {["10", "20", "50", "100"].map((size) => (
+                <SelectItem key={size} value={size} className="min-h-11">{size}</SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <nav aria-label={p.navLabel} className="flex flex-wrap items-center gap-2">
         <Button
+          type="button"
           variant="outline"
-          size="sm"
           onClick={() => onPageChange(currentPage - 1)}
-          disabled={currentPage === 1}
+          disabled={currentPage <= 1}
+          className="min-h-11 border-gray-300 text-gray-900 focus-visible:ring-purple-600"
         >
-          <ChevronLeft className="h-4 w-4" />
-          Previous
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          {p.previous}
         </Button>
         
         <div className="flex items-center gap-1">
@@ -65,10 +75,16 @@ const PaginationControls = ({ pagination, onPageChange, onPageSizeChange }: Pagi
             return (
               <Button
                 key={pageNum}
+                type="button"
                 variant={pageNum === currentPage ? "default" : "outline"}
-                size="sm"
                 onClick={() => onPageChange(pageNum)}
-                className="w-8"
+                aria-label={formatMessage(p.goToPage, { page: pageNum })}
+                aria-current={pageNum === currentPage ? "page" : undefined}
+                className={
+                  pageNum === currentPage
+                    ? "min-h-11 min-w-11 bg-purple-700 px-2 text-white hover:bg-purple-800 focus-visible:ring-purple-600"
+                    : "min-h-11 min-w-11 border-gray-300 px-2 text-gray-900 focus-visible:ring-purple-600"
+                }
               >
                 {pageNum}
               </Button>
@@ -77,15 +93,16 @@ const PaginationControls = ({ pagination, onPageChange, onPageSizeChange }: Pagi
         </div>
 
         <Button
+          type="button"
           variant="outline"
-          size="sm"
           onClick={() => onPageChange(currentPage + 1)}
-          disabled={currentPage === totalPages}
+          disabled={currentPage >= totalPages}
+          className="min-h-11 border-gray-300 text-gray-900 focus-visible:ring-purple-600"
         >
-          Next
-          <ChevronRight className="h-4 w-4" />
+          {p.next}
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Button>
-      </div>
+      </nav>
     </div>
   );
 };

@@ -132,6 +132,29 @@ export const en = {
     failedToLoad: "Failed to load data",
     retry: "Retry",
 
+    // Unified search box
+    searchLabel: "Search H1B cases",
+    keywordPlaceholder: "e.g. Mayo Clinic, physical therapist, Houston",
+    searchButton: "Search",
+    searchIn: "Search in",
+    scopes: {
+      all: "All fields",
+      employer: "Employer",
+      jobTitle: "Job title",
+      location: "Location"
+    },
+    scopeHelp: {
+      all: "Searches employer names, job titles, occupations and work cities. Leave it empty to browse everything.",
+      employer: "Searches employer names only.",
+      jobTitle: "Searches job titles and occupations only.",
+      location: "Searches work cities and state codes (e.g. Houston or TX) only."
+    },
+    advancedHint: "Use Advanced Search to narrow by quarter, year, state, employer type or salary.",
+    activeFilterCount: "{count} active filters",
+    resultsCount: "{count} records found",
+    noResultsTitle: "No results found",
+    noResultsHint: "Try a different keyword or remove some filters.",
+
     // Filter labels
     filters: {
       title: "Advanced Search Filters",
@@ -151,7 +174,30 @@ export const en = {
       minSalary: "Min Salary ($)",
       maxSalary: "Max Salary ($)",
       applyFilters: "Apply Filters",
-      resetAll: "Reset All"
+      resetAll: "Reset All",
+      refineTitle: "Refine your results",
+      refineDescription: "These filters are combined with the keyword above. Pick any combination, then apply.",
+      multiHint: "Select one or more",
+      employerType: "Employer type",
+      anyState: "Any state",
+      anyEmployerType: "Any employer type",
+      selectedCount: "{count} selected",
+      clearSelection: "Clear selection",
+      done: "Done",
+      salaryRange: "Salary range",
+      salaryError: "Min salary can't be higher than max salary.",
+      employerTypes: {
+        "Hospital/Medical Center": "Hospital/Medical Center",
+        "University/Academic": "University/Academic",
+        "Health System": "Health System",
+        "Clinic": "Clinic",
+        "For-Profit": "For-Profit",
+        "Non-Profit": "Non-Profit",
+        "Government": "Government",
+        "Government/VA": "Government/VA",
+        "Staffing/Consulting": "Staffing/Consulting",
+        "Other": "Other"
+      }
     },
 
     // Sort controls
@@ -162,7 +208,28 @@ export const en = {
       year: "Year",
       createdDate: "Created Date",
       ascending: "Ascending",
-      descending: "Descending"
+      descending: "Descending",
+      order: "Sort order"
+    },
+
+    // Active filter chips
+    chips: {
+      heading: "Active filters",
+      clearAll: "Clear all",
+      remove: "Remove filter: {label}",
+      keyword: "Keyword",
+      minSalary: "Min salary",
+      maxSalary: "Max salary"
+    },
+
+    // Pagination
+    pagination: {
+      navLabel: "Results pages",
+      showing: "Showing {start}–{end} of {total}",
+      perPage: "Per page",
+      previous: "Previous",
+      next: "Next",
+      goToPage: "Go to page {page}"
     },
 
     // Stats

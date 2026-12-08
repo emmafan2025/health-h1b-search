@@ -132,6 +132,29 @@ export const zh = {
     failedToLoad: "加载数据失败",
     retry: "重试",
 
+    // Unified search box
+    searchLabel: "搜索H1B案例",
+    keywordPlaceholder: "例如：Mayo Clinic、物理治疗师、Houston",
+    searchButton: "搜索",
+    searchIn: "搜索范围",
+    scopes: {
+      all: "全部字段",
+      employer: "雇主",
+      jobTitle: "职位",
+      location: "地点"
+    },
+    scopeHelp: {
+      all: "同时搜索雇主名称、职位名称、职业类别和工作城市。留空可浏览全部案例。",
+      employer: "只搜索雇主名称。",
+      jobTitle: "只搜索职位名称和职业类别。",
+      location: "只搜索工作城市和州代码（例如 Houston 或 TX）。"
+    },
+    advancedHint: "使用高级搜索可按季度、年份、州、雇主类型或薪资进一步筛选。",
+    activeFilterCount: "已选 {count} 个筛选条件",
+    resultsCount: "共找到 {count} 条记录",
+    noResultsTitle: "没有找到结果",
+    noResultsHint: "请尝试其他关键词，或移除部分筛选条件。",
+
     // Filter labels
     filters: {
       title: "高级搜索筛选",
@@ -151,7 +174,30 @@ export const zh = {
       minSalary: "最低薪资（$）",
       maxSalary: "最高薪资（$）",
       applyFilters: "应用筛选",
-      resetAll: "重置全部"
+      resetAll: "重置全部",
+      refineTitle: "进一步筛选结果",
+      refineDescription: "以下筛选条件会与上方的关键词一起生效。可任意组合，选好后点击应用。",
+      multiHint: "可多选",
+      employerType: "雇主类型",
+      anyState: "不限州",
+      anyEmployerType: "不限雇主类型",
+      selectedCount: "已选 {count} 项",
+      clearSelection: "清除选择",
+      done: "完成",
+      salaryRange: "薪资范围",
+      salaryError: "最低薪资不能高于最高薪资。",
+      employerTypes: {
+        "Hospital/Medical Center": "医院/医疗中心",
+        "University/Academic": "大学/学术机构",
+        "Health System": "医疗系统",
+        "Clinic": "诊所",
+        "For-Profit": "营利性公司",
+        "Non-Profit": "非营利机构",
+        "Government": "政府机构",
+        "Government/VA": "政府/退伍军人事务部",
+        "Staffing/Consulting": "人力派遣/咨询",
+        "Other": "其他"
+      }
     },
 
     // Sort controls
@@ -162,7 +208,28 @@ export const zh = {
       year: "年份",
       createdDate: "创建日期",
       ascending: "升序",
-      descending: "降序"
+      descending: "降序",
+      order: "排序顺序"
+    },
+
+    // Active filter chips
+    chips: {
+      heading: "当前筛选条件",
+      clearAll: "清除全部",
+      remove: "移除筛选条件：{label}",
+      keyword: "关键词",
+      minSalary: "最低薪资",
+      maxSalary: "最高薪资"
+    },
+
+    // Pagination
+    pagination: {
+      navLabel: "结果分页",
+      showing: "显示第 {start}–{end} 条，共 {total} 条",
+      perPage: "每页条数",
+      previous: "上一页",
+      next: "下一页",
+      goToPage: "前往第 {page} 页"
     },
 
     // Stats

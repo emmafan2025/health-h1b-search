@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, Filter, Building2, MapPin, Briefcase, Users, Sparkles, TrendingUp, Star, ChevronRight } from "lucide-react";
+import { Search, ArrowLeft, Building2, MapPin, Briefcase, Users, Sparkles, TrendingUp, Star, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import SearchFilters from "@/components/SearchFilters";
+import H1BSearchPanel from "@/components/H1BSearchPanel";
+import ActiveFilterChips from "@/components/ActiveFilterChips";
 import SearchResults from "@/components/SearchResults";
 import PaginationControls from "@/components/PaginationControls";
 import SortControls from "@/components/SortControls";
@@ -13,21 +13,39 @@ import Navigation from "@/components/Navigation";
 import TopRankings from "@/components/TopRankings";
 import EmailSubscription from "@/components/EmailSubscription";
 import { useH1BData } from "@/hooks/useH1BData";
-import { SearchFilters as SearchFiltersType, PaginationInfo } from "@/types/h1b";
+import { RefineFilters, SearchScope, PaginationInfo } from "@/types/h1b";
 import { useTranslation } from "@/contexts/TranslationContext";
+import { EMPTY_REFINE_FILTERS, formatMessage } from "@/lib/h1bFilters";
+
+interface AppliedSearch {
+  query: string;
+  scope: SearchScope;
+  filters: RefineFilters;
+}
 
 const Index = () => {
   const { t } = useTranslation();
+  // What the visitor is editing in the search area (not applied until they search)
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchScope, setSearchScope] = useState<SearchScope>("all");
+  const [draftFilters, setDraftFilters] = useState<RefineFilters>(EMPTY_REFINE_FILTERS);
+  const [salaryError, setSalaryError] = useState(false);
+  // What the current results were searched with
+  const [applied, setApplied] = useState<AppliedSearch>({ query: "", scope: "all", filters: EMPTY_REFINE_FILTERS });
   const [showResults, setShowResults] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
-  const [currentFilters, setCurrentFilters] = useState<SearchFiltersType>({});
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [sortBy, setSortBy] = useState('wage_rate_of_pay_from');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [ready, setReady] = useState(false);
+  const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
   
   const { data: h1bData, loading, error, totalCount, totalEmployers, totalStates, totalOccupations, refetch } = useH1BData();
+
+  useEffect(() => {
+    if (!loading) setReady(true);
+  }, [loading]);
 
   // Pagination info
   const paginationInfo: PaginationInfo = {
@@ -58,47 +76,78 @@ const Index = () => {
     .slice(0, 8)
     .map(([name]) => name);
 
-  const performSearch = (filters: SearchFiltersType, page: number = 1) => {
-    const combinedFilters = {
-      ...filters,
-      searchQuery: searchQuery.trim()
+  // The single place a search is started from. Anything not passed in keeps its current value,
+  // so keyword, filters, sort order and page size always travel together.
+  const runSearch = (changes: {
+    query?: string;
+    scope?: SearchScope;
+    filters?: RefineFilters;
+    page?: number;
+    pageSize?: number;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+  } = {}) => {
+    const next: AppliedSearch = {
+      query: (changes.query ?? applied.query).trim(),
+      scope: changes.scope ?? applied.scope,
+      filters: changes.filters ?? applied.filters,
     };
-    setCurrentFilters(filters);
-    setCurrentPage(page);
-    refetch(combinedFilters, page, pageSize, sortBy, sortOrder);
+    const nextPage = changes.page ?? 1;
+    const nextPageSize = changes.pageSize ?? pageSize;
+    const nextSortBy = changes.sortBy ?? sortBy;
+    const nextSortOrder = changes.sortOrder ?? sortOrder;
+
+    setApplied(next);
+    setCurrentPage(nextPage);
+    setPageSize(nextPageSize);
+    setSortBy(nextSortBy);
+    setSortOrder(nextSortOrder);
     setShowResults(true);
+    refetch(
+      { ...next.filters, searchQuery: next.query, searchScope: next.scope },
+      nextPage,
+      nextPageSize,
+      nextSortBy,
+      nextSortOrder,
+    );
   };
 
-  const handleSearch = () => {
-    performSearch(currentFilters, 1);
+  // Search button, Enter and Apply Filters all land here: keyword + chosen filters together.
+  const handleSubmit = () => {
+    const { minSalary, maxSalary } = draftFilters;
+    if (minSalary && maxSalary && minSalary > maxSalary) {
+      setSalaryError(true);
+      setShowFilters(true);
+      return;
+    }
+    setSalaryError(false);
+    runSearch({ query: searchQuery, scope: searchScope, filters: draftFilters });
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      handleSearch();
+  const handleResetFilters = () => {
+    setDraftFilters(EMPTY_REFINE_FILTERS);
+    setSalaryError(false);
+    if (showResults) {
+      runSearch({ query: searchQuery, scope: searchScope, filters: EMPTY_REFINE_FILTERS });
     }
   };
 
-  const applyFilters = (filters: SearchFiltersType) => {
-    performSearch(filters, 1);
-  };
-
   const handlePageChange = (page: number) => {
-    performSearch(currentFilters, page);
+    runSearch({ page });
+    resultsHeadingRef.current?.focus();
   };
 
   const handlePageSizeChange = (newPageSize: number) => {
-    setPageSize(newPageSize);
-    performSearch(currentFilters, 1);
+    runSearch({ pageSize: newPageSize });
   };
 
   const handleSortChange = (newSortBy: string, newSortOrder: 'asc' | 'desc') => {
-    setSortBy(newSortBy);
-    setSortOrder(newSortOrder);
-    refetch(currentFilters, currentPage, pageSize, newSortBy, newSortOrder);
+    runSearch({ sortBy: newSortBy, sortOrder: newSortOrder });
   };
 
-  if (loading) {
+  // Full-page states only before the first load; later searches update the results in place
+  // so the search box keeps its text, its focus and its open panel.
+  if (!ready) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-purple-50">
         <Navigation />
@@ -112,7 +161,7 @@ const Index = () => {
     );
   }
 
-  if (error) {
+  if (error && !showResults) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-purple-50">
         <Navigation />
@@ -130,6 +179,27 @@ const Index = () => {
     );
   }
 
+  const searchPanel = (size: "hero" | "compact") => (
+    <H1BSearchPanel
+      size={size}
+      query={searchQuery}
+      onQueryChange={setSearchQuery}
+      scope={searchScope}
+      onScopeChange={setSearchScope}
+      filters={draftFilters}
+      onFiltersChange={(filters) => {
+        setDraftFilters(filters);
+        setSalaryError(false);
+      }}
+      filtersOpen={showFilters}
+      onFiltersOpenChange={setShowFilters}
+      onSubmit={handleSubmit}
+      onResetFilters={handleResetFilters}
+      salaryError={salaryError}
+    />
+  );
+
+
   if (showResults) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-purple-50">
@@ -137,51 +207,50 @@ const Index = () => {
         <div className="container mx-auto px-4 py-8">
           <div className="max-w-6xl mx-auto">
             {/* Search Header */}
-            <div className="bg-white rounded-2xl shadow-xl p-8 mb-8">
-              <div className="flex items-center gap-4 mb-6">
-                <Button 
-                  variant="ghost" 
-                  onClick={() => setShowResults(false)}
-                  className="text-purple-600 hover:bg-purple-50"
-                >
-                  ← {t.search.newSearch}
-                </Button>
-                <div className="flex-1">
-                  <div className="relative">
-                    <Search className="absolute left-4 top-4 h-5 w-5 text-gray-400" />
-                    <Input
-                      placeholder={t.search.searchPlaceholder}
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      onKeyPress={handleKeyPress}
-                      className="pl-12 h-12 text-lg border-2 border-gray-200 focus:border-purple-500"
-                    />
-                  </div>
-                </div>
-                <Button onClick={handleSearch} className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 px-6">
-                  {t.search.filter}
-                </Button>
-              </div>
-              
-              {showFilters && (
-                <div className="border-t border-gray-100 pt-6">
-                  <SearchFilters onApplyFilters={applyFilters} />
-                </div>
-              )}
+            <div className="bg-white rounded-2xl shadow-xl p-5 sm:p-8 mb-8">
+              <Button 
+                variant="ghost" 
+                onClick={() => setShowResults(false)}
+                className="mb-4 min-h-11 text-purple-700 hover:bg-purple-50 hover:text-purple-800 focus-visible:ring-purple-600"
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+                {t.search.newSearch}
+              </Button>
+              {searchPanel("compact")}
             </div>
 
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-gray-800">
-                {t.search.searchResults} ({totalCount.toLocaleString()} {t.search.recordsFound})
-              </h2>
-              <Button 
-                variant="outline" 
-                onClick={() => setShowFilters(!showFilters)}
-                className="border-purple-200 text-purple-600 hover:bg-purple-50"
-              >
-                <Filter className="h-4 w-4 mr-2" />
-                {t.search.advancedSearch}
-              </Button>
+            <div className="mb-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 ref={resultsHeadingRef} tabIndex={-1} className="scroll-mt-24 text-2xl font-bold text-gray-800 focus:outline-none">
+                  {t.search.searchResults}
+                </h2>
+                <p role="status" aria-live="polite" aria-atomic="true" className="text-base font-medium text-gray-700">
+                  {loading
+                    ? t.search.searching
+                    : error
+                      ? t.search.failedToLoad
+                      : formatMessage(t.search.resultsCount, { count: totalCount.toLocaleString() })}
+                </p>
+              </div>
+              <ActiveFilterChips
+                query={applied.query}
+                scope={applied.scope}
+                filters={applied.filters}
+                onRemoveQuery={() => {
+                  setSearchQuery("");
+                  runSearch({ query: "" });
+                }}
+                onFiltersChange={(filters) => {
+                  setDraftFilters(filters);
+                  runSearch({ filters });
+                }}
+                onClearAll={() => {
+                  setSearchQuery("");
+                  setSearchScope("all");
+                  setDraftFilters(EMPTY_REFINE_FILTERS);
+                  runSearch({ query: "", scope: "all", filters: EMPTY_REFINE_FILTERS });
+                }}
+              />
             </div>
 
             <SortControls 
@@ -190,13 +259,31 @@ const Index = () => {
               onSortChange={handleSortChange}
             />
             
-            <SearchResults data={h1bData} />
-            
-            <PaginationControls
-              pagination={paginationInfo}
-              onPageChange={handlePageChange}
-              onPageSizeChange={handlePageSizeChange}
-            />
+            {loading ? (
+              <div className="py-16 text-center" aria-hidden="true">
+                <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+              </div>
+            ) : error ? (
+              <Card className="bg-red-50 border-red-200">
+                <CardContent className="p-8 text-center">
+                  <p className="text-red-700 mb-4">{t.search.failedToLoad}</p>
+                  <Button onClick={() => runSearch({ page: currentPage })} variant="outline" className="min-h-11 border-purple-300 text-purple-700 hover:bg-purple-50">
+                    {t.search.retry}
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : (
+              <>
+                <SearchResults data={h1bData} />
+                {totalCount > 0 && (
+                  <PaginationControls
+                    pagination={paginationInfo}
+                    onPageChange={handlePageChange}
+                    onPageSizeChange={handlePageSizeChange}
+                  />
+                )}
+              </>
+            )}
           </div>
         </div>
         
@@ -288,7 +375,7 @@ const Index = () => {
               Latest H1B Healthcare Data 2025
             </div>
             
-            <h1 className="text-6xl font-bold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent mb-6">
+            <h1 className="text-4xl sm:text-6xl font-bold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent mb-6">
               {t.search.title}
             </h1>
             
@@ -296,55 +383,13 @@ const Index = () => {
               {t.search.subtitle}
             </p>
 
-            {/* Enhanced Search Bar */}
+            {/* Search: keyword box and refine panel in one card */}
             <div className="relative max-w-3xl mx-auto mb-8">
               <Card className="border-0 shadow-2xl bg-white/95 backdrop-blur-sm">
-                <CardContent className="p-8">
-                  <div className="relative mb-6">
-                    <Search className="absolute left-6 top-6 h-6 w-6 text-gray-400" />
-                    <Input
-                      placeholder={t.search.searchPlaceholder}
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      onKeyPress={handleKeyPress}
-                      className="pl-16 h-16 text-lg border-2 border-gray-200 focus:border-purple-500 rounded-xl"
-                    />
-                  </div>
-                  <div className="flex gap-4 justify-center">
-                     <Button 
-                      onClick={handleSearch}
-                      size="lg"
-                      className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 px-8 text-lg"
-                    >
-                      <Search className="mr-2 h-5 w-5" />
-                      {t.search.searchH1BData}
-                    </Button>
-                    <Button 
-                      variant="outline"
-                      size="lg"
-                      onClick={() => setShowFilters(!showFilters)}
-                      className="border-purple-200 text-purple-600 hover:bg-purple-50 px-8 text-lg"
-                    >
-                      <Filter className="h-5 w-5 mr-2" />
-                      {t.search.advancedSearch}
-                    </Button>
-                  </div>
+                <CardContent className="p-5 sm:p-8">
+                  {searchPanel("hero")}
                 </CardContent>
               </Card>
-
-              {/* Filters - Directly below search bar */}
-              {showFilters && (
-                <Card className="bg-white/95 backdrop-blur-sm border-0 shadow-xl mt-4">
-                  <CardHeader className="border-b border-gray-100 py-4">
-                    <CardTitle className="text-lg font-semibold text-gray-800 text-center">
-                      {t.search.advancedSearch}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-6">
-                    <SearchFilters onApplyFilters={applyFilters} />
-                  </CardContent>
-                </Card>
-              )}
             </div>
           </div>
 
@@ -424,7 +469,8 @@ const Index = () => {
                       className="cursor-pointer hover:bg-purple-50 text-purple-700 border-purple-200 px-4 py-2 text-sm transition-all hover:shadow-md hover:scale-105"
                       onClick={() => {
                         setSearchQuery(employer);
-                        handleSearch();
+                        setSearchScope("employer");
+                        runSearch({ query: employer, scope: "employer", filters: draftFilters });
                       }}
                     >
                       {employer}

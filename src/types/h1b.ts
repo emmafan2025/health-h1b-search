@@ -23,17 +23,22 @@ export interface H1BCase {
   employer_type?: string;
 }
 
-export interface SearchFilters {
-  employerType?: string;
-  location?: string;
+export type SearchScope = 'all' | 'employer' | 'jobTitle' | 'location';
+
+// Filters chosen in the "refine your results" panel. Every list is multi-select.
+export interface RefineFilters {
+  quarters: string[];
+  years: number[];
+  states: string[];
+  employerTypes: string[];
   minSalary?: number;
   maxSalary?: number;
-  caseStatus?: string;
+}
+
+// What the data hook receives: the typed keyword plus the refine filters.
+export interface SearchFilters extends Partial<RefineFilters> {
   searchQuery?: string;
-  jobTitle?: string;
-  state?: string;
-  year?: number;
-  quarter?: string;
+  searchScope?: SearchScope;
 }
 
 export interface PaginationInfo {
